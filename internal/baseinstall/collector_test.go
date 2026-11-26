@@ -463,21 +463,27 @@ func TestMacOSBottleTagUsesOnlySupportedLockTargets(t *testing.T) {
 		{inventory.OSMacOS, "15.6", inventory.ArchitectureARM64, "arm64_sequoia"},
 		{inventory.OSMacOS, "14.7.6", inventory.ArchitectureAMD64, "sonoma"},
 		{inventory.OSMacOS, "26.0", inventory.ArchitectureARM64, "arm64_tahoe"},
+		{inventory.OSMacOS, "27.0.1", inventory.ArchitectureARM64, "arm64_golden_gate"},
 	} {
-		got, err := macOSBottleTag(lockfile.Target{OS: test.os, OSVersion: test.version, Architecture: test.arch})
+		got, err := MacOSBottleTag(lockfile.Target{OS: test.os, OSVersion: test.version, Architecture: test.arch})
 		if err != nil || got != test.want {
-			t.Fatalf("macOSBottleTag(%s/%s) = %q, %v", test.version, test.arch, got, err)
+			t.Fatalf("MacOSBottleTag(%s/%s) = %q, %v", test.version, test.arch, got, err)
 		}
 	}
-	if _, err := macOSBottleTag(lockfile.Target{
+	if _, err := MacOSBottleTag(lockfile.Target{
 		OS: inventory.OSLinux, OSVersion: "15.6", Architecture: inventory.ArchitectureARM64,
 	}); err == nil {
 		t.Fatal("Linux target was accepted")
 	}
-	if _, err := macOSBottleTag(lockfile.Target{
+	if _, err := MacOSBottleTag(lockfile.Target{
 		OS: inventory.OSMacOS, OSVersion: "99.0", Architecture: inventory.ArchitectureARM64,
 	}); err == nil {
 		t.Fatal("unsupported macOS target was accepted")
+	}
+	if _, err := MacOSBottleTag(lockfile.Target{
+		OS: inventory.OSMacOS, OSVersion: "27.0.1", Architecture: inventory.ArchitectureAMD64,
+	}); err == nil {
+		t.Fatal("Golden Gate Intel target was accepted")
 	}
 }
 

@@ -26,11 +26,11 @@ func validateNodeReleases(body []byte) error {
 		return errors.New("invalid Node.js release index")
 	}
 	for _, release := range releases {
-		if versioncore.ParseSemVer(release.Version).Comparable {
+		if versioncore.ParseSemVer(release.Version).IsStableSemVer() {
 			return nil
 		}
 	}
-	return errors.New("Node.js release index has no comparable version")
+	return errors.New("Node.js release index has no stable version")
 }
 
 func parseNodeReleases(body []byte, freshness Freshness, data *NodeData) {
@@ -44,7 +44,7 @@ func parseNodeReleases(body []byte, freshness Freshness, data *NodeData) {
 	var stable, lts versioncore.Value
 	for _, release := range releases {
 		candidate := versioncore.ParseSemVer(release.Version)
-		if !candidate.Comparable {
+		if !candidate.IsStableSemVer() {
 			continue
 		}
 		data.AvailableVersions = append(data.AvailableVersions, release.Version)

@@ -37,6 +37,11 @@ func ParseSemVer(raw string) Value {
 	return value
 }
 
+// IsStableSemVer reports whether the value is valid SemVer without a prerelease.
+func (value Value) IsStableSemVer() bool {
+	return value.semver != nil && len(value.semver.prerelease) == 0
+}
+
 func compareSemVer(left, right semVersion) Relation {
 	for index := range left.core {
 		if relation := compareNumeric(left.core[index], right.core[index]); relation != RelationEqual {

@@ -194,7 +194,7 @@ func validateLiveBundle(value liveBundle) error {
 		value.Prepared.Review.Baseline.CatalogDigest != source.Digest {
 		return errors.New("validate I21 live bundle: catalog snapshot is not bound")
 	}
-	wantTag, err := liveBottleTag(value.Prepared.Lock.Target)
+	wantTag, err := baseinstall.MacOSBottleTag(value.Prepared.Lock.Target)
 	if err != nil || value.BottleTag != wantTag ||
 		len(value.Artifacts) != value.Prepared.Review.Summary.InstallRequired {
 		return errors.New("validate I21 live bundle: bottle evidence is incomplete")
@@ -312,22 +312,6 @@ func liveReview(prepared Prepared) liveReviewOutput {
 		})
 	}
 	return result
-}
-
-func liveBottleTag(target lockfile.Target) (string, error) {
-	major, _, _ := strings.Cut(target.OSVersion, ".")
-	name := map[string]string{"12": "monterey", "13": "ventura", "14": "sonoma", "15": "sequoia", "26": "tahoe"}[major]
-	if target.OS != inventory.OSMacOS || name == "" {
-		return "", errors.New("unsupported live macOS target")
-	}
-	switch target.Architecture {
-	case inventory.ArchitectureARM64:
-		return "arm64_" + name, nil
-	case inventory.ArchitectureAMD64:
-		return name, nil
-	default:
-		return "", errors.New("unsupported live macOS architecture")
-	}
 }
 
 func TestLiveGateRequiresDisposableTwoPhaseBinding(t *testing.T) {

@@ -33,7 +33,7 @@ func TestBuildNodeToolsCreatesOrderedImmutableR2Actions(t *testing.T) {
 	}
 	changed := input
 	changed.Targets = append([]NodeToolTarget{}, input.Targets...)
-	changed.Targets[0].TargetVersion = "12.0.2"
+	changed.Targets[0].TargetVersion = "11.1.1"
 	other, err := BuildNodeTools(changed)
 	if err != nil || other.ID == value.ID {
 		t.Fatalf("changed Plan ID = %q / %q / %v", value.ID, other.ID, err)
@@ -48,6 +48,11 @@ func TestBuildNodeToolsRejectsUnsafeOrUnscopedInputs(t *testing.T) {
 	}{
 		{name: "no selection", edit: func(value *NodeToolsInput) { value.Targets = nil }, want: "at least one"},
 		{name: "floating target", edit: func(value *NodeToolsInput) { value.Targets[0].TargetVersion = "latest" }, want: "invalid version"},
+		{name: "native pnpm via Corepack", edit: func(value *NodeToolsInput) { value.Targets[0].TargetVersion = "12.23.0" }, want: "native binary provisioning"},
+		{name: "native pnpm via npm", edit: func(value *NodeToolsInput) {
+			value.Targets[0].TargetVersion = "12.23.0"
+			value.Targets[0].Provider = NodeToolProviderNPM
+		}, want: "native binary provisioning"},
 		{name: "downgrade", edit: func(value *NodeToolsInput) { value.Targets[1].TargetVersion = "10.0.0" }, want: "older than"},
 		{name: "wrong provider", edit: func(value *NodeToolsInput) { value.Targets[1].Provider = NodeToolProviderCorepack }, want: "must be updated through npm"},
 		{name: "duplicate", edit: func(value *NodeToolsInput) { value.Targets = append(value.Targets, value.Targets[0]) }, want: "duplicate"},

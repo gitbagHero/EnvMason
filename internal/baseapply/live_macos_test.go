@@ -163,7 +163,7 @@ func prepareI21Live(
 		return err
 	}
 	target := liveTarget(initial.Inventory)
-	bottleTag, err := liveBottleTag(target)
+	bottleTag, err := baseinstall.MacOSBottleTag(target)
 	if err != nil {
 		return err
 	}

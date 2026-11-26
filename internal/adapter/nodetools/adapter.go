@@ -179,7 +179,7 @@ func definition(toolID, provider string, options Options) execution.Definition {
 				}
 				executable = options.Baseline.NPM.Executable
 				arguments = []string{
-					"install", "--global", "--ignore-scripts", "--no-audit", "--no-fund",
+					"install", "--global", "--ignore-scripts", "--engine-strict", "--no-audit", "--no-fund",
 					"--registry=" + RegistryURL, "--prefix=" + options.Baseline.NodeRoot,
 					packageName(toolID) + "@" + target,
 				}

@@ -20,6 +20,28 @@ var fixtureBodies = map[string][]byte{
 	"temurin-support": []byte(`<table><tbody><tr><td><p>Java 26</p></td><td>Mar 2026</td><td>Apr 2026</td><td>Jul 2026</td><td><p>Sep 2026</p></td></tr><tr><td><p>Java 25 (LTS)</p></td><td>Sep 2025</td><td>Apr 2026</td><td>Jul 2026</td><td><p>At least Sep 2031</p></td></tr><tr><td><p>Java 24</p></td><td>Mar 2025</td><td>Jul 2025</td><td>EOSL</td><td><p>Sep 2025</p></td></tr></tbody></table>`),
 }
 
+func TestNodeReleaseIndexExcludesPrereleasesFromTargets(t *testing.T) {
+	body := []byte(`[
+		{"version":"v27.0.0-alpha.0.1.1","lts":false},
+		{"version":"v26.13.1","lts":"Lithium"},
+		{"version":"v24.22.3","lts":"Krypton"}
+	]`)
+	if err := validateNodeReleases(body); err != nil {
+		t.Fatal(err)
+	}
+	var data NodeData
+	parseNodeReleases(body, FreshnessFresh, &data)
+	if data.LatestStable != "v26.13.1" || data.LatestLTS != "v26.13.1" {
+		t.Fatalf("stable/LTS targets = %q/%q", data.LatestStable, data.LatestLTS)
+	}
+	if len(data.AvailableVersions) != 2 || !data.HasFreshRelease("26.13.1") || data.HasFreshRelease("v27.0.0-alpha.0.1.1") {
+		t.Fatalf("available releases = %#v", data.AvailableVersions)
+	}
+	if err := validateNodeReleases([]byte(`[{"version":"v27.0.0-alpha.0.1.1","lts":false}]`)); err == nil {
+		t.Fatal("prerelease-only index was accepted")
+	}
+}
+
 func TestCollectsOfficialFormatsAndLifecycle(t *testing.T) {
 	server := fixtureServer(t, 0)
 	defer server.Close()

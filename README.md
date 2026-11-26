@@ -45,7 +45,7 @@ EnvMason 不接受任意 Shell、PowerShell、提权命令或由 AI 直接生成
 
 ## 构建与验证
 
-开发需要 Go 1.25 或更高的受支持版本：
+项目的最低构建版本为 Go 1.25。开发和发布构建使用仍受官方维护的稳定 Go 版本。CI 覆盖 Go 1.25、1.26 和 1.27。
 
 ```sh
 go test ./...
@@ -69,7 +69,7 @@ envmason report --project /path/to/workspace
 envmason report --online --policy /path/to/envmason-policy.json
 ```
 
-默认报告不联网，也不修改包管理器、配置或系统。`--online` 只读取 Node.js 与 Adoptium 的官方版本和生命周期数据；联网失败不会阻止本地报告生成，过期数据也不会被标记为已确认最新。
+默认报告不联网，也不修改包管理器、配置或系统。`--online` 只读取 Node.js 与 Adoptium 的官方版本和生命周期数据；联网失败不会阻止本地报告生成，过期数据也不会被标记为已确认最新。Node.js 的稳定版与 LTS 目标仅使用正式发布版本。
 
 `--project` 只扫描用户明确选择的目录，不会搜索当前目录、HOME 或整个磁盘；扫描器不跟随符号链接，也不执行项目脚本或构建工具。
 
@@ -143,6 +143,8 @@ envmason update node-tools \
 ```
 
 移除 `--dry-run` 后进入确认和执行。npm、Corepack、pnpm 均为可选目标，但至少需要指定一项；不支持 `latest`、版本范围、隐式降级或 Yarn 策略。
+
+npm 路径要求包声明的 Node.js 引擎条件匹配，并禁用安装脚本。Corepack 需要已安装，Node.js 自 25 起不再附带它。当前 pnpm 更新范围为 11.x 及更早的版本。pnpm 12 起需要安装或缓存平台原生二进制，当前适配器会在准备 Plan 时拒绝该版本目标。
 
 ## 数据契约
 

@@ -49,7 +49,7 @@ func TestDefinitionsBuildFixedStructuredCommands(t *testing.T) {
 		t.Fatalf("npm spec = %#v", spec)
 	}
 	arguments := strings.Join(spec.Args, "\n")
-	for _, expected := range []string{"install", "--global", "--ignore-scripts", "--registry=" + RegistryURL, "npm@12.0.1"} {
+	for _, expected := range []string{"install", "--global", "--ignore-scripts", "--engine-strict", "--registry=" + RegistryURL, "npm@12.0.1"} {
 		if !strings.Contains(arguments, expected) {
 			t.Fatalf("arguments %q do not contain %q", arguments, expected)
 		}

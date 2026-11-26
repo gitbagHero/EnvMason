@@ -58,14 +58,14 @@ type NodeData struct {
 	Lifecycle             []NodeLifecycle
 }
 
-// HasFreshRelease verifies an exact Node.js version against the fresh official
-// release index. It is used by Plan previews for explicit Pin targets.
+// HasFreshRelease verifies an exact stable Node.js version against the fresh
+// official release index. It is used by Plan previews for explicit Pin targets.
 func (data NodeData) HasFreshRelease(raw string) bool {
 	if data.ReleaseIndexFreshness != FreshnessFresh {
 		return false
 	}
 	target := versioncore.ParseSemVer(raw)
-	if !target.Comparable {
+	if !target.IsStableSemVer() {
 		return false
 	}
 	for _, available := range data.AvailableVersions {

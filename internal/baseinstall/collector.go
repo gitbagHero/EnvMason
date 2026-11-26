@@ -231,7 +231,7 @@ func CollectTransactionFacts(input TransactionCollectionInput) (TransactionFacts
 		digestBytes(input.CatalogJSON) != source.Digest {
 		return TransactionFacts{}, errors.New("collect Homebrew transaction: catalog snapshot does not match the locked source")
 	}
-	wantBottleTag, err := macOSBottleTag(input.Lock.Target)
+	wantBottleTag, err := MacOSBottleTag(input.Lock.Target)
 	if err != nil || input.BottleTag != wantBottleTag {
 		return TransactionFacts{}, errors.New("collect Homebrew transaction: bottle tag does not match the Lock target")
 	}
@@ -705,7 +705,8 @@ func homebrewFormulaToolID(name string) string {
 	return "homebrew.formula." + strings.Trim(result.String(), "-_")
 }
 
-func macOSBottleTag(value lockfile.Target) (string, error) {
+// MacOSBottleTag returns the exact Homebrew bottle tag for the Lock target.
+func MacOSBottleTag(value lockfile.Target) (string, error) {
 	if value.OS != inventory.OSMacOS {
 		return "", errors.New("unsupported operating system")
 	}
@@ -716,6 +717,7 @@ func macOSBottleTag(value lockfile.Target) (string, error) {
 		"14": "sonoma",
 		"15": "sequoia",
 		"26": "tahoe",
+		"27": "golden_gate",
 	}[major]
 	if name == "" {
 		return "", errors.New("unsupported macOS version")
@@ -724,6 +726,9 @@ func macOSBottleTag(value lockfile.Target) (string, error) {
 	case inventory.ArchitectureARM64:
 		return "arm64_" + name, nil
 	case inventory.ArchitectureAMD64:
+		if major == "27" {
+			return "", errors.New("macOS Golden Gate requires Apple Silicon")
+		}
 		return name, nil
 	default:
 		return "", errors.New("unsupported macOS architecture")

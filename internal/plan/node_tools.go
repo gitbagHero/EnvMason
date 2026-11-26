@@ -162,6 +162,9 @@ func normalizeNodeToolTargets(values []NodeToolTarget) ([]NodeToolTarget, error)
 		}
 		current := versioncore.ParseSemVer(target.CurrentVersion)
 		desired := versioncore.ParseSemVer(target.TargetVersion)
+		if target.ToolID == NodeToolPNPM && versioncore.Compare(desired, versioncore.ParseSemVer("12.0.0")) != versioncore.RelationLess {
+			return nil, errors.New("build Node tools Plan: pnpm 12 and later require native binary provisioning outside the current update adapter")
+		}
 		if current.Comparable && versioncore.Compare(current, desired) == versioncore.RelationGreater {
 			return nil, fmt.Errorf("build Node tools Plan: target version for %s is older than the installed version", target.ToolID)
 		}
