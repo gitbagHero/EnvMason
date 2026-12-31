@@ -77,6 +77,11 @@ func BuildRuntimePlan(input RuntimeInput, review RuntimeReview, now time.Time) (
 	default:
 		return RuntimePlan{}, errors.New("plan Node: conflicting runtime")
 	}
+	return sealRuntimePlan(value)
+}
+
+func sealRuntimePlan(value RuntimePlan) (RuntimePlan, error) {
+	value.ID = ""
 	data, err := json.Marshal(value)
 	if err != nil {
 		return RuntimePlan{}, errors.New("plan Node: cannot encode plan")

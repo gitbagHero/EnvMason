@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"slices"
 	"strconv"
@@ -40,23 +41,33 @@ func FetchNodeSnapshot(ctx context.Context) (NodeSnapshot, error) {
 }
 
 func installationClient() *Client {
-	httpClient := &http.Client{
-		Transport:     &http.Transport{DisableCompression: true, MaxResponseHeaderBytes: 64 << 10},
+	return NewClient(Config{HTTPClient: InstallationHTTPClient(), Timeout: 30 * time.Second})
+}
+
+// InstallationHTTPClient keeps the same direct, bounded transport for both
+// metadata and artifacts. Leave part of the request budget for the body.
+func InstallationHTTPClient() *http.Client {
+	return &http.Client{
+		Timeout: 30 * time.Second,
+		Transport: &http.Transport{
+			DisableCompression: true, MaxResponseHeaderBytes: 64 << 10,
+			DialContext:         (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
+			TLSHandshakeTimeout: 10 * time.Second,
+		},
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
-	return NewClient(Config{HTTPClient: httpClient, Timeout: 30 * time.Second})
 }
 
 func (c *Client) fetchNodeSnapshot(ctx context.Context) (NodeSnapshot, error) {
 	endpoints := OfficialEndpoints()
 	var result NodeSnapshot
 	for _, item := range []struct {
-		uri   string
-		entry *CacheEntry
-	}{{endpoints.NodeReleases, &result.Releases}, {endpoints.NodeSchedule, &result.Schedule}} {
+		label, uri string
+		entry      *CacheEntry
+	}{{"release index", endpoints.NodeReleases, &result.Releases}, {"schedule", endpoints.NodeSchedule, &result.Schedule}} {
 		data, at, err := c.fetch(ctx, sourceSpec{url: item.uri})
 		if err != nil {
-			return NodeSnapshot{}, errors.New("fetch Node installation metadata: official source unavailable")
+			return NodeSnapshot{}, errors.New("fetch Node installation metadata: official " + item.label + " unavailable")
 		}
 		*item.entry = CacheEntry{Body: data, FetchedAt: at}
 	}

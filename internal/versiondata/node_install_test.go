@@ -88,7 +88,7 @@ func TestFetchNodeSnapshotOnlyOfficialSources(t *testing.T) {
 			t.Fatal("unexpected source")
 		}
 		if fail {
-			if err == nil || strings.Contains(err.Error(), "private") || !reflect.DeepEqual(snap, NodeSnapshot{}) {
+			if err == nil || !strings.Contains(err.Error(), "schedule") || strings.Contains(err.Error(), "private") || !reflect.DeepEqual(snap, NodeSnapshot{}) {
 				t.Fatal("partial data or unsafe error")
 			}
 		} else if err != nil || string(snap.Releases.Body) != "snapshot" || string(snap.Schedule.Body) != "snapshot" {

@@ -20,7 +20,8 @@ func TestBootstrapHTTPPolicy(t *testing.T) {
 	client := bootstrapClient()
 	defer client.CloseIdleConnections()
 	transport := client.Transport.(*http.Transport)
-	if client.Timeout != 30*time.Second || transport.Proxy != nil || !transport.DisableCompression ||
+	if client.Timeout != 30*time.Second || transport.Proxy != nil || transport.DialContext == nil ||
+		transport.TLSHandshakeTimeout != 10*time.Second || !transport.DisableCompression ||
 		transport.TLSClientConfig != nil || client.Jar != nil {
 		t.Fatal("unsafe bootstrap client")
 	}

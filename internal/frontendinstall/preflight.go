@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/gitbagHero/EnvMason/internal/versiondata"
 )
 
 // BootstrapLocation is private discovery input, never part of a review.
@@ -35,11 +37,7 @@ func PreflightBootstrap(ctx context.Context, input BootstrapInput, value Bootstr
 }
 
 func bootstrapClient() *http.Client {
-	return &http.Client{
-		Timeout:       30 * time.Second,
-		Transport:     &http.Transport{DisableCompression: true, MaxResponseHeaderBytes: 64 << 10},
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
+	return versiondata.InstallationHTTPClient()
 }
 
 func preflightBootstrap(ctx context.Context, input BootstrapInput, value BootstrapPlan, location BootstrapLocation,

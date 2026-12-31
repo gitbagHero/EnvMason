@@ -79,7 +79,15 @@ func preparePreview(ctx context.Context, input RuntimeInput, tools versiondata.T
 	if err != nil {
 		return Preview{}, err
 	}
-	packages, err := prepareToolPlan(ctx, input, runtime, tools, selected, client, now)
+	node, err = withDistribution(ctx, client, node, now)
+	if err != nil {
+		return Preview{}, err
+	}
+	archives, err := checkToolArchives(ctx, input, runtime, tools, selected, client, now)
+	if err != nil {
+		return Preview{}, err
+	}
+	packages, err := buildToolPlan(node, runtime, selected, archives)
 	if err != nil {
 		return Preview{}, err
 	}
@@ -99,7 +107,14 @@ func preparePreview(ctx context.Context, input RuntimeInput, tools versiondata.T
 	value := Preview{
 		Runtime: runtime, BootstrapCheck: verified, Node: node, Tools: selected, Packages: packages,
 		ActionCount: len(runtime.Bootstrap.Actions) + len(node.Actions) + len(packages.Actions),
-		KnownBytes:  int64(verified.VerifiedBytes), UnknownDownloads: len(node.Actions),
+		KnownBytes:  int64(verified.VerifiedBytes),
+	}
+	for _, action := range node.Actions {
+		if action.Download.Bytes == nil {
+			value.UnknownDownloads++
+		} else {
+			value.KnownBytes += *action.Download.Bytes
+		}
 	}
 	for _, entry := range packages.Evidence.Archives {
 		value.KnownBytes += int64(entry.Bytes)

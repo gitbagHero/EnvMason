@@ -50,7 +50,7 @@ func TestI22OnlinePreview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if preview.ActionCount != 4 || preview.UnknownDownloads != 1 || preview.Node.DefaultImpact != DefaultCreated ||
+	if preview.ActionCount != 4 || preview.UnknownDownloads != 0 || preview.Node.DefaultImpact != DefaultCreated ||
 		preview.Confirmable || preview.Executable || preview.BootstrapCheck.VerifiedFiles != 3 ||
 		preview.Tools.Lock.Summary.InstallRequired != 4 {
 		t.Fatal("unexpected online preview")

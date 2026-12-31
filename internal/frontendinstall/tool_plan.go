@@ -41,6 +41,10 @@ func prepareToolPlan(ctx context.Context, input RuntimeInput, runtime RuntimeRev
 	if err != nil {
 		return ToolPlan{}, err
 	}
+	return buildToolPlan(node, runtime, review, evidence)
+}
+
+func buildToolPlan(node RuntimePlan, runtime RuntimeReview, review ToolReview, evidence ArchiveReview) (ToolPlan, error) {
 	result := ToolPlan{CreatedAt: node.CreatedAt, ExpiresAt: node.ExpiresAt, RuntimePlanID: node.ID, RuntimeRequired: len(node.Actions) > 0,
 		Evidence: evidence, Actions: []plan.Action{}}
 	for _, item := range review.Lock.Items {
