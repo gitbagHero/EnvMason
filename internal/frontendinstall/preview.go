@@ -1,0 +1,113 @@
+package frontendinstall
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"os"
+	"reflect"
+	"time"
+
+	"github.com/gitbagHero/EnvMason/internal/versiondata"
+)
+
+// Preview is an audit view, never a combined authorization. In particular,
+// confirming an NVM bootstrap must not also authorize the initial default.
+type Preview struct {
+	ID               string             `json:"id"`
+	Executable       bool               `json:"executable"`
+	Confirmable      bool               `json:"confirmable"`
+	Runtime          RuntimeReview      `json:"runtime"`
+	BootstrapCheck   BootstrapPreflight `json:"bootstrap_check"`
+	Node             RuntimePlan        `json:"node_plan"`
+	Tools            ToolReview         `json:"tools"`
+	Packages         ToolPlan           `json:"tool_plan"`
+	ActionCount      int                `json:"action_count"`
+	KnownBytes       int64              `json:"known_bytes"`
+	UnknownDownloads int                `json:"unknown_downloads"`
+}
+
+// PreparePreview takes a discovery snapshot collected after fetching the
+// metadata. Only pinned files and selected, missing packages are fetched.
+func PreparePreview(ctx context.Context, input RuntimeInput, tools versiondata.ToolSnapshot, location BootstrapLocation) (Preview, error) {
+	client := bootstrapClient()
+	defer client.CloseIdleConnections()
+	return preparePreview(ctx, input, tools, location, client, time.Now, func(ctx context.Context, file BootstrapFile) error {
+		return checkDownload(ctx, client, file)
+	})
+}
+
+func preparePreview(ctx context.Context, input RuntimeInput, tools versiondata.ToolSnapshot, location BootstrapLocation,
+	client *http.Client, now func() time.Time, check func(context.Context, BootstrapFile) error) (Preview, error) {
+	if err := ctx.Err(); err != nil {
+		return Preview{}, err
+	}
+	at := now()
+	runtime, err := PrepareRuntime(input, at)
+	if err != nil {
+		return Preview{}, err
+	}
+	node, err := BuildRuntimePlan(input, runtime, at)
+	if err != nil {
+		return Preview{}, err
+	}
+	selected, err := ReviewTools(input, runtime, tools, at)
+	if err != nil {
+		return Preview{}, err
+	}
+	if _, err = missingTools(selected.Lock); err != nil {
+		return Preview{}, err
+	}
+	catalog, err := NodeCatalog(input.Snapshot, at)
+	if err != nil {
+		return Preview{}, err
+	}
+	resolution, _, err := runtimeResolution(input, catalog)
+	if err != nil {
+		return Preview{}, err
+	}
+	bootstrap := BootstrapInput{Resolution: resolution, NVM: input.Discovery.NVM}
+	var home os.FileInfo
+	if node.BootstrapRequired {
+		home, err = inspectDestination(location)
+		if err != nil {
+			return Preview{}, err
+		}
+	}
+	verified, err := preflightBootstrap(ctx, bootstrap, runtime.Bootstrap, location, now, check)
+	if err != nil {
+		return Preview{}, err
+	}
+	packages, err := prepareToolPlan(ctx, input, runtime, tools, selected, client, now)
+	if err != nil {
+		return Preview{}, err
+	}
+	if home != nil {
+		current, err := inspectDestination(location)
+		if err != nil || !os.SameFile(home, current) {
+			return Preview{}, errors.New("frontend preview: bootstrap location changed during package checks")
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return Preview{}, err
+	}
+	final, err := ReviewTools(input, runtime, tools, now())
+	if err != nil || !reflect.DeepEqual(final, selected) {
+		return Preview{}, errors.New("frontend preview: snapshot expired or changed")
+	}
+	value := Preview{
+		Runtime: runtime, BootstrapCheck: verified, Node: node, Tools: selected, Packages: packages,
+		ActionCount: len(runtime.Bootstrap.Actions) + len(node.Actions) + len(packages.Actions),
+		KnownBytes:  int64(verified.VerifiedBytes), UnknownDownloads: len(node.Actions),
+	}
+	for _, entry := range packages.Evidence.Archives {
+		value.KnownBytes += int64(entry.Bytes)
+	}
+	data, err := json.Marshal(value)
+	if err != nil {
+		return Preview{}, errors.New("frontend preview: unable to encode result")
+	}
+	value.ID = digest(data)
+	return value, nil
+}
