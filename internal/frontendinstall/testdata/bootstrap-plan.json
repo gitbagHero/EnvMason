@@ -1,0 +1,156 @@
+{
+  "id": "sha256:420f8d4d5d35a9d22ebcad91c959009ed235e38935b600ccb00fc05bb1520f3e",
+  "created_at": "2026-12-31T11:00:00Z",
+  "expires_at": "2026-12-31T11:30:00Z",
+  "executable": false,
+  "confirmable": false,
+  "target": {
+    "os": "macos",
+    "os_version": "15.6.1",
+    "architecture": "arm64"
+  },
+  "review": {
+    "id": "sha256:ac1b06b905996129b054d46e077cd0e29a6f51f95781901cd340ea11c1b877c2",
+    "executable": false,
+    "confirmable": false,
+    "lock_id": "sha256:a81ae03ef0c270d46be1dc2f9394898fb52d548e0cdbc1046042fed128d230a6",
+    "node_version": "22.18.0",
+    "node_state": "install_required",
+    "preserve_existing": false,
+    "bootstrap_version": "0.40.4",
+    "create_files": [
+      {
+        "name": "LICENSE.md",
+        "uri": "https://raw.githubusercontent.com/nvm-sh/nvm/62387b8f92aa012d48202747fd75c40850e5e261/LICENSE.md",
+        "bytes": 1113,
+        "digest": "sha256:681a12d1a1367b5890be9bc71a70466633d28fd32397be9b72d69d9bfb243492"
+      },
+      {
+        "name": "nvm-exec",
+        "uri": "https://raw.githubusercontent.com/nvm-sh/nvm/62387b8f92aa012d48202747fd75c40850e5e261/nvm-exec",
+        "bytes": 465,
+        "digest": "sha256:49568d6968c01982a69440ffdc73ccc8148952da33ce1d257412cc0ecdd278aa"
+      },
+      {
+        "name": "nvm.sh",
+        "uri": "https://raw.githubusercontent.com/nvm-sh/nvm/62387b8f92aa012d48202747fd75c40850e5e261/nvm.sh",
+        "bytes": 152644,
+        "digest": "sha256:7bb0324a92b1b7a3d612a00fd361f0daa78960cb4d404e7e42acf76eb53f6850"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "bootstrap-nvm",
+      "tool_id": "manager.nvm",
+      "operation": "bootstrap",
+      "adapter": "nvm",
+      "target_version": "0.40.4",
+      "risk": "R2",
+      "dependencies": [],
+      "confirmation": {
+        "required": true,
+        "scope": "plan"
+      },
+      "elevation_required": false,
+      "restart_required": false,
+      "download": {
+        "state": "known",
+        "bytes": 154222
+      },
+      "preconditions": [
+        {
+          "kind": "lock_id_matches",
+          "subject": "frontend_node",
+          "expected": "sha256:a81ae03ef0c270d46be1dc2f9394898fb52d548e0cdbc1046042fed128d230a6"
+        },
+        {
+          "kind": "bootstrap_review_matches",
+          "subject": "manager.nvm",
+          "expected": "sha256:ac1b06b905996129b054d46e077cd0e29a6f51f95781901cd340ea11c1b877c2"
+        },
+        {
+          "kind": "path_absent",
+          "subject": "$NVM_DIR",
+          "expected": "true"
+        },
+        {
+          "kind": "download_sha256",
+          "subject": "https://raw.githubusercontent.com/nvm-sh/nvm/62387b8f92aa012d48202747fd75c40850e5e261/LICENSE.md",
+          "expected": "sha256:681a12d1a1367b5890be9bc71a70466633d28fd32397be9b72d69d9bfb243492"
+        },
+        {
+          "kind": "download_sha256",
+          "subject": "https://raw.githubusercontent.com/nvm-sh/nvm/62387b8f92aa012d48202747fd75c40850e5e261/nvm-exec",
+          "expected": "sha256:49568d6968c01982a69440ffdc73ccc8148952da33ce1d257412cc0ecdd278aa"
+        },
+        {
+          "kind": "download_sha256",
+          "subject": "https://raw.githubusercontent.com/nvm-sh/nvm/62387b8f92aa012d48202747fd75c40850e5e261/nvm.sh",
+          "expected": "sha256:7bb0324a92b1b7a3d612a00fd361f0daa78960cb4d404e7e42acf76eb53f6850"
+        }
+      ],
+      "verifications": [
+        {
+          "kind": "directory_mode",
+          "subject": "$NVM_DIR",
+          "expected": "0700"
+        },
+        {
+          "kind": "directory_entry_count",
+          "subject": "$NVM_DIR",
+          "expected": "3"
+        },
+        {
+          "kind": "regular_file_sha256",
+          "subject": "$NVM_DIR/LICENSE.md",
+          "expected": "sha256:681a12d1a1367b5890be9bc71a70466633d28fd32397be9b72d69d9bfb243492"
+        },
+        {
+          "kind": "file_mode",
+          "subject": "$NVM_DIR/LICENSE.md",
+          "expected": "0600"
+        },
+        {
+          "kind": "regular_file_sha256",
+          "subject": "$NVM_DIR/nvm-exec",
+          "expected": "sha256:49568d6968c01982a69440ffdc73ccc8148952da33ce1d257412cc0ecdd278aa"
+        },
+        {
+          "kind": "file_mode",
+          "subject": "$NVM_DIR/nvm-exec",
+          "expected": "0700"
+        },
+        {
+          "kind": "regular_file_sha256",
+          "subject": "$NVM_DIR/nvm.sh",
+          "expected": "sha256:7bb0324a92b1b7a3d612a00fd361f0daa78960cb4d404e7e42acf76eb53f6850"
+        },
+        {
+          "kind": "file_mode",
+          "subject": "$NVM_DIR/nvm.sh",
+          "expected": "0600"
+        },
+        {
+          "kind": "unchanged",
+          "subject": "shell_profiles",
+          "expected": "true"
+        },
+        {
+          "kind": "unchanged",
+          "subject": "node_installations",
+          "expected": "true"
+        },
+        {
+          "kind": "unchanged",
+          "subject": "default_alias",
+          "expected": "true"
+        }
+      ],
+      "recovery": {
+        "mode": "manual",
+        "summary": "Stop on failure and preserve any partial files for inspection. Removal requires a separate R3 Plan and explicit confirmation."
+      }
+    }
+  ]
+}
