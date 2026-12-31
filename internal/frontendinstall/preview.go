@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"time"
 
+	"github.com/gitbagHero/EnvMason/internal/adapter/nodejs"
 	"github.com/gitbagHero/EnvMason/internal/versiondata"
 )
 
@@ -33,15 +34,28 @@ type Preview struct {
 func PreparePreview(ctx context.Context, input RuntimeInput, tools versiondata.ToolSnapshot, location BootstrapLocation) (Preview, error) {
 	client := bootstrapClient()
 	defer client.CloseIdleConnections()
-	return preparePreview(ctx, input, tools, location, client, time.Now, func(ctx context.Context, file BootstrapFile) error {
+	return preparePreview(ctx, input, tools, location, client, time.Now, bootstrapFiles(), func(ctx context.Context, file BootstrapFile) error {
 		return checkDownload(ctx, client, file)
 	})
 }
 
 func preparePreview(ctx context.Context, input RuntimeInput, tools versiondata.ToolSnapshot, location BootstrapLocation,
-	client *http.Client, now func() time.Time, check func(context.Context, BootstrapFile) error) (Preview, error) {
+	client *http.Client, now func() time.Time, pins []BootstrapFile, check func(context.Context, BootstrapFile) error) (Preview, error) {
 	if err := ctx.Err(); err != nil {
 		return Preview{}, err
+	}
+	var existing *initialState
+	input.initialized = ""
+	if input.Discovery.NVM.State == nodejs.StateInstalled && len(input.Discovery.Nodes) == 0 {
+		if !initialDiscovery(input.Discovery) {
+			return Preview{}, errInitialization
+		}
+		var err error
+		existing, err = inspectInitialization(location, pins)
+		if err != nil {
+			return Preview{}, err
+		}
+		input.initialized = existing.manifest
 	}
 	at := now()
 	runtime, err := PrepareRuntime(input, at)
@@ -90,6 +104,12 @@ func preparePreview(ctx context.Context, input RuntimeInput, tools versiondata.T
 	packages, err := buildToolPlan(node, runtime, selected, archives)
 	if err != nil {
 		return Preview{}, err
+	}
+	if existing != nil {
+		after, err := inspectInitialization(location, pins)
+		if err != nil || !existing.same(after) {
+			return Preview{}, errInitialization
+		}
 	}
 	if home != nil {
 		current, err := inspectDestination(location)

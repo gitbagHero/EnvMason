@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gitbagHero/EnvMason/internal/adapter/nodejs"
 	"github.com/gitbagHero/EnvMason/internal/plan"
 )
 
@@ -19,16 +18,12 @@ func TestRuntimePlanDefaultImpact(t *testing.T) {
 		after     string
 	}{
 		{"clean", nil, "", plan.RiskR3, true, "v26.15.1"},
-		{"empty NVM", nil, "", plan.RiskR3, false, "v26.15.1"},
 		{"exact", []string{"20.19.0"}, "v20.19.0", plan.RiskR2, false, "v20.19.0"},
 		{"unprefixed", []string{"20.19.0"}, "20.19.0", plan.RiskR2, false, "v20.19.0"},
 		{"already installed", []string{"20.19.0", "26.15.1"}, "node", "", false, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			i := runtimeInput(tc.versions...)
-			if tc.name == "empty NVM" {
-				i.Discovery.NVM = nodejs.NVM{State: nodejs.StateInstalled, Directory: "$HOME/.nvm"}
-			}
 			i.Discovery.NVM.DefaultAlias = tc.alias
 			review := mustRuntime(t, i)
 			value, err := BuildRuntimePlan(i, review, i.ObservedAt)

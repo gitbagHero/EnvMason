@@ -87,6 +87,17 @@ func preflightBootstrap(ctx context.Context, input BootstrapInput, value Bootstr
 // This is a snapshot, not permission to write. A future writer must repeat
 // the checks and create exclusively without following symlinks.
 func inspectDestination(location BootstrapLocation) (os.FileInfo, error) {
+	info, err := inspectHome(location)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = os.Lstat(filepath.Join(location.Home, ".nvm")); !errors.Is(err, fs.ErrNotExist) {
+		return nil, errors.New("NVM preflight: destination must be absent")
+	}
+	return info, nil
+}
+
+func inspectHome(location BootstrapLocation) (os.FileInfo, error) {
 	home := location.Home
 	if location.NVMDir != "" || location.XDGConfigHome != "" || !filepath.IsAbs(home) ||
 		filepath.Clean(home) != home || filepath.Dir(home) == home {
@@ -99,9 +110,6 @@ func inspectDestination(location BootstrapLocation) (os.FileInfo, error) {
 	info, err := os.Lstat(home)
 	if err != nil || !info.IsDir() || !safeHome(info) {
 		return nil, errors.New("NVM preflight: unsafe home directory")
-	}
-	if _, err = os.Lstat(filepath.Join(home, ".nvm")); !errors.Is(err, fs.ErrNotExist) {
-		return nil, errors.New("NVM preflight: destination must be absent")
 	}
 	return info, nil
 }

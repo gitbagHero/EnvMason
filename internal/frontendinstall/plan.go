@@ -87,14 +87,10 @@ func bootstrapAction(review BootstrapReview) plan.Action {
 	for _, file := range review.CreateFiles {
 		total += int64(file.Bytes)
 		checks = append(checks, plan.Check{Kind: "download_sha256", Subject: file.URI, Expected: file.Digest})
-		mode := "0600"
-		if file.Name == "nvm-exec" {
-			mode = "0700"
-		}
 		path := directory + "/" + file.Name
 		verify = append(verify,
 			plan.Check{Kind: "regular_file_sha256", Subject: path, Expected: file.Digest},
-			plan.Check{Kind: "file_mode", Subject: path, Expected: mode},
+			plan.Check{Kind: "file_mode", Subject: path, Expected: "0" + strconv.FormatUint(uint64(bootstrapMode(file.Name)), 8)},
 		)
 	}
 	verify = append(verify,

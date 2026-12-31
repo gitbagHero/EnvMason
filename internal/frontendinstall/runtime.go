@@ -19,11 +19,12 @@ import (
 )
 
 type RuntimeInput struct {
-	ObservedAt time.Time
-	Target     lockfile.Target
-	Profile    profile.Profile
-	Discovery  nodejs.Result            `json:"-"`
-	Snapshot   versiondata.NodeSnapshot `json:"-"`
+	initialized string // Set only after inspecting the pinned directory.
+	ObservedAt  time.Time
+	Target      lockfile.Target
+	Profile     profile.Profile
+	Discovery   nodejs.Result            `json:"-"`
+	Snapshot    versiondata.NodeSnapshot `json:"-"`
 }
 
 type RetainedNode struct {
@@ -35,11 +36,12 @@ type RetainedNode struct {
 // RuntimeReview retains all versions. Only the requested Node and its own
 // packages contribute to the target Lock. No change to I20's global semantics.
 type RuntimeReview struct {
-	SelectionDigest string         `json:"selection_digest"`
-	ID              string         `json:"id"`
-	Bootstrap       BootstrapPlan  `json:"bootstrap"`
-	Lock            lockfile.Lock  `json:"lock"`
-	Retain          []RetainedNode `json:"retain"`
+	InitializedManifest string         `json:"initialized_manifest,omitempty"`
+	SelectionDigest     string         `json:"selection_digest"`
+	ID                  string         `json:"id"`
+	Bootstrap           BootstrapPlan  `json:"bootstrap"`
+	Lock                lockfile.Lock  `json:"lock"`
+	Retain              []RetainedNode `json:"retain"`
 }
 
 func PrepareRuntime(input RuntimeInput, now time.Time) (RuntimeReview, error) {
@@ -68,7 +70,7 @@ func PrepareRuntime(input RuntimeInput, now time.Time) (RuntimeReview, error) {
 	if err != nil {
 		return RuntimeReview{}, errors.New("review Node: cannot bind NVM selection")
 	}
-	result := RuntimeReview{Bootstrap: draft, Lock: lock, Retain: retained, SelectionDigest: digest(selection)}
+	result := RuntimeReview{InitializedManifest: input.initialized, Bootstrap: draft, Lock: lock, Retain: retained, SelectionDigest: digest(selection)}
 	data, err := json.Marshal(result)
 	if err != nil {
 		return RuntimeReview{}, errors.New("review Node: cannot encode result")
@@ -77,9 +79,16 @@ func PrepareRuntime(input RuntimeInput, now time.Time) (RuntimeReview, error) {
 	return result, nil
 }
 
-func scopeNode(result nodejs.Result, target string) (nodejs.Result, []RetainedNode, error) {
+func scopeNode(input RuntimeInput, target string) (nodejs.Result, []RetainedNode, error) {
+	result := input.Discovery
 	var scoped nodejs.Result
 	retained := []RetainedNode{}
+	if result.NVM.State == nodejs.StateInstalled && len(result.Nodes) == 0 {
+		if input.initialized == "" || !initialDiscovery(result) {
+			return scoped, nil, errors.New("review Node: unverified NVM initialization")
+		}
+		return scoped, retained, nil
+	}
 	for _, finding := range result.Findings {
 		switch finding.Code {
 		case "NVM_VERSIONS_UNAVAILABLE", "NVM_NODE_DISCOVERY_FAILED", "NODE_VERSION_QUERY_FAILED", "NODE_VERSION_OUTPUT_INVALID", "PACKAGE_MANAGER_DISCOVERY_FAILED":
@@ -165,7 +174,7 @@ func runtimeResolution(input RuntimeInput, catalog profileresolver.Catalog) (pro
 	if target == "" {
 		return profileresolver.Input{}, nil, errors.New("review Node: no release target")
 	}
-	scoped, retained, err := scopeNode(input.Discovery, target)
+	scoped, retained, err := scopeNode(input, target)
 	if err != nil {
 		return profileresolver.Input{}, nil, err
 	}

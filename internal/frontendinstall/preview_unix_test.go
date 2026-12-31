@@ -57,7 +57,7 @@ func TestPreviewStages(t *testing.T) {
 				}
 				return &http.Response{StatusCode: 200, ContentLength: int64(len(body)), Body: io.NopCloser(bytes.NewReader(body))}, nil
 			})}
-			result, err := preparePreview(ctx, i, tools, BootstrapLocation{Home: home}, client, func() time.Time { return at }, func(context.Context, BootstrapFile) error { bootstrap++; return nil })
+			result, err := preparePreview(ctx, i, tools, BootstrapLocation{Home: home}, client, func() time.Time { return at }, bootstrapFiles(), func(context.Context, BootstrapFile) error { bootstrap++; return nil })
 			if mode == "ok" {
 				if err != nil || result.Confirmable || result.Executable || result.ActionCount != 4 || result.UnknownDownloads != 0 ||
 					result.KnownBytes != 154222+int64(len(testDistribution))+int64(len(files[0])+len(files[1])+len(files[2])) || result.Tools.RuntimeReviewID != result.Runtime.ID ||

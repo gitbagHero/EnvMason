@@ -1,5 +1,5 @@
 // Package frontendinstall reviews Frontend Node installation prerequisites.
-// It does not download files, run scripts or produce executable Plans.
+// It can verify downloads in memory. It never runs scripts or produces executable Plans.
 package frontendinstall
 
 import (
