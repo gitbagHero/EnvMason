@@ -51,8 +51,15 @@ func checkToolArchives(ctx context.Context, input RuntimeInput, runtime RuntimeR
 	if err != nil || !reflect.DeepEqual(current, review) {
 		return ArchiveReview{}, errors.New("tool archives: review mismatch")
 	}
+	needed, err := missingTools(current.Lock)
+	if err != nil {
+		return ArchiveReview{}, err
+	}
 	result := ArchiveReview{ToolReviewID: current.ID, Archives: []VerifiedArchive{}}
 	for _, release := range current.Releases {
+		if !needed[release.Name] && !(release.Name == "@pnpm/exe.darwin-arm64" && needed["pnpm"]) {
+			continue
+		}
 		if !now().Before(runtime.Bootstrap.ExpiresAt) {
 			return ArchiveReview{}, errors.New("tool archives: expired plan")
 		}
