@@ -47,25 +47,10 @@ func PrepareRuntime(input RuntimeInput, now time.Time) (RuntimeReview, error) {
 	if err != nil {
 		return RuntimeReview{}, err
 	}
-	var target string
-	for _, entry := range catalog.Entries {
-		if entry.Capability == profileresolver.CapabilityFrontendNode {
-			target = entry.Implementation.Version
-		}
-	}
-	if target == "" {
-		return RuntimeReview{}, errors.New("review Node: no release target")
-	}
-	scoped, retained, err := scopeNode(input.Discovery, target)
+	resolution, retained, err := runtimeResolution(input, catalog)
 	if err != nil {
 		return RuntimeReview{}, err
 	}
-	current := inventory.Inventory{
-		SchemaVersion: inventory.SchemaVersion, GeneratedAt: input.ObservedAt,
-		System: inventory.System{OS: input.Target.OS, OSVersion: input.Target.OSVersion, Architecture: input.Target.Architecture},
-		Tools:  report.NodeTools(scoped, input.ObservedAt),
-	}
-	resolution := profileresolver.Input{GeneratedAt: input.ObservedAt, Profile: input.Profile, Inventory: current, Target: input.Target, Catalog: catalog}
 	bootstrap := BootstrapInput{Resolution: resolution, NVM: input.Discovery.NVM}
 	review, err := PrepareBootstrapReview(bootstrap)
 	if err != nil {
@@ -161,11 +146,34 @@ func scopeNode(result nodejs.Result, target string) (nodejs.Result, []RetainedNo
 		}
 		seen[tool.Path] = true
 		if len(scoped.Nodes) == 1 && tool.NodeInstallationID == scoped.Nodes[0].ID {
-			if tool.Name == "npm" && (!versioncore.ParseSemVer(tool.Version).Comparable || strings.ContainsAny(tool.Version, "-+")) {
-				return scoped, nil, errors.New("review Node: unknown target npm version")
+			if !(tool.Name == "pnpm" && tool.CorepackProxy && tool.Version == "unknown") && (!versioncore.ParseSemVer(tool.Version).Comparable || strings.ContainsAny(tool.Version, "-+")) {
+				return scoped, nil, errors.New("review Node: unknown target package version")
 			}
 			scoped.PackageManagers = append(scoped.PackageManagers, tool)
 		}
 	}
 	return scoped, retained, nil
+}
+
+func runtimeResolution(input RuntimeInput, catalog profileresolver.Catalog) (profileresolver.Input, []RetainedNode, error) {
+	var target string
+	for _, entry := range catalog.Entries {
+		if entry.Capability == profileresolver.CapabilityFrontendNode {
+			target = entry.Implementation.Version
+		}
+	}
+	if target == "" {
+		return profileresolver.Input{}, nil, errors.New("review Node: no release target")
+	}
+	scoped, retained, err := scopeNode(input.Discovery, target)
+	if err != nil {
+		return profileresolver.Input{}, nil, err
+	}
+	current := inventory.Inventory{
+		SchemaVersion: inventory.SchemaVersion, GeneratedAt: input.ObservedAt,
+		System: inventory.System{OS: input.Target.OS, OSVersion: input.Target.OSVersion, Architecture: input.Target.Architecture},
+		Tools:  report.NodeTools(scoped, input.ObservedAt),
+	}
+	resolution := profileresolver.Input{GeneratedAt: input.ObservedAt, Profile: input.Profile, Inventory: current, Target: input.Target, Catalog: catalog}
+	return resolution, retained, nil
 }

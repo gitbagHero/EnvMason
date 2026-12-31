@@ -34,13 +34,17 @@ type NodeDistribution struct {
 // FetchNodeSnapshot fetches only Node metadata, without cache fallback,
 // inherited proxy credentials or redirects.
 func FetchNodeSnapshot(ctx context.Context) (NodeSnapshot, error) {
+	client := installationClient()
+	defer client.httpClient.CloseIdleConnections()
+	return client.fetchNodeSnapshot(ctx)
+}
+
+func installationClient() *Client {
 	httpClient := &http.Client{
 		Transport:     &http.Transport{DisableCompression: true, MaxResponseHeaderBytes: 64 << 10},
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
-	defer httpClient.CloseIdleConnections()
-	client := NewClient(Config{HTTPClient: httpClient, Timeout: 30 * time.Second})
-	return client.fetchNodeSnapshot(ctx)
+	return NewClient(Config{HTTPClient: httpClient, Timeout: 30 * time.Second})
 }
 
 func (c *Client) fetchNodeSnapshot(ctx context.Context) (NodeSnapshot, error) {
@@ -78,7 +82,7 @@ func (s NodeSnapshot) MacARM64LTS(now time.Time) (NodeDistribution, error) {
 		if at.IsZero() || now.Before(at) || !now.Before(at.Add(source.ttl)) {
 			return NodeDistribution{}, errors.New("Node installation metadata: stale or future source")
 		}
-		if len(source.data.Body) > maxResponse || !uniqueJSONKeys(json.NewDecoder(bytes.NewReader(source.data.Body)), 0) {
+		if !boundedMetadata(source.data.Body) {
 			return NodeDistribution{}, errors.New("Node installation metadata: oversized or ambiguous document")
 		}
 	}
@@ -188,4 +192,8 @@ func uniqueJSONKeys(dec *json.Decoder, depth int) bool {
 	}
 	_, err = dec.Token()
 	return err == nil
+}
+
+func boundedMetadata(body []byte) bool {
+	return len(body) <= maxResponse && uniqueJSONKeys(json.NewDecoder(bytes.NewReader(body)), 0)
 }
