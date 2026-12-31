@@ -86,8 +86,8 @@ type sourceValue struct {
 
 func (client *Client) Collect(ctx context.Context) Result {
 	specs := []sourceSpec{
-		{id: "node-releases", name: "Node.js official release index", url: client.endpoints.NodeReleases, ttl: 6 * time.Hour, validate: validateNodeReleases},
-		{id: "node-schedule", name: "Node.js Release Working Group schedule", url: client.endpoints.NodeSchedule, ttl: 24 * time.Hour, validate: validateNodeSchedule},
+		{id: "node-releases", name: "Node.js official release index", url: client.endpoints.NodeReleases, ttl: nodeReleaseTTL, validate: validateNodeReleases},
+		{id: "node-schedule", name: "Node.js Release Working Group schedule", url: client.endpoints.NodeSchedule, ttl: nodeScheduleTTL, validate: validateNodeSchedule},
 		{id: "java-releases", name: "Adoptium available releases API", url: client.endpoints.JavaReleases, ttl: 6 * time.Hour, validate: validateJavaReleases},
 		{id: "temurin-support", name: "Eclipse Temurin support schedule", url: client.endpoints.TemurinSupport, ttl: 24 * time.Hour, validate: validateTemurinSupport},
 	}
