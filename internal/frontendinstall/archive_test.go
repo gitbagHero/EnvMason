@@ -55,12 +55,12 @@ func archiveSRI(data []byte) string {
 	return "sha512-" + base64.StdEncoding.EncodeToString(sum[:])
 }
 
-var coreManifest = testMember{"package/package.json", `{"name":"corepack","version":"0.37.0","bin":{"corepack":"./dist/corepack.js","pnpm":"./dist/pnpm.js"}}`, tar.TypeReg}
+var coreManifest = testMember{"package/package.json", `{"name":"corepack","engines":{"node":"^22.22.2 || ^24.15.0 || >=26.0.0"},"version":"0.37.0","bin":{"corepack":"./dist/corepack.js","pnpm":"./dist/pnpm.js"}}`, tar.TypeReg}
 var coreEntry = testMember{"package/dist/corepack.js", "test command", tar.TypeReg}
 
 func TestVerifyToolArchives(t *testing.T) {
 	valid := fixtureArchive(t, coreManifest, coreEntry)
-	r := versiondata.ToolRelease{Name: "corepack", Version: "0.37.0", Integrity: archiveSRI(valid)}
+	r := versiondata.ToolRelease{Name: "corepack", NodeEngine: "^22.22.2 || ^24.15.0 || >=26.0.0", Version: "0.37.0", Integrity: archiveSRI(valid)}
 	entry, err := verifyArchive(context.Background(), r, valid)
 	if err != nil || entry.Entry != "dist/corepack.js" || entry.EntryDigest != digest([]byte(coreEntry.body)) {
 		t.Fatal("wrong selected command")
@@ -74,6 +74,7 @@ func TestVerifyToolArchives(t *testing.T) {
 		"truncated":          valid[:len(valid)-2],
 		"concatenated":       append(bytes.Clone(valid), valid...),
 		"missing":            fixtureArchive(t, coreManifest),
+		"changed engine":     fixtureArchive(t, testMember{"package/package.json", strings.Replace(coreManifest.body, "26.0.0", "26.1.0", 1), tar.TypeReg}, coreEntry),
 		"identity":           fixtureArchive(t, testMember{"package/package.json", strings.ReplaceAll(coreManifest.body, "corepack", "private"), tar.TypeReg}, coreEntry),
 		"unsafe bin":         fixtureArchive(t, testMember{"package/package.json", strings.ReplaceAll(coreManifest.body, "./dist/corepack.js", "../private"), tar.TypeReg}, coreEntry),
 		"duplicate":          fixtureArchive(t, coreManifest, coreEntry, coreEntry),

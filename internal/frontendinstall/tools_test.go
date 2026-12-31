@@ -20,7 +20,10 @@ func registryFixture(name, version string, at time.Time) versiondata.CacheEntry 
 		"dist": map[string]string{"tarball": "https://registry.npmjs.org/" + name + "/-/" + base + "-" + version + ".tgz", "integrity": "sha512-" + base64.StdEncoding.EncodeToString(make([]byte, 64))},
 	}
 	switch name {
+	case "corepack":
+		metadata["engines"] = map[string]string{"node": "^22.22.2 || ^24.15.0 || >=26.0.0"}
 	case "pnpm":
+		metadata["engines"] = map[string]string{"node": ">=18"}
 		metadata["optionalDependencies"] = map[string]string{"@pnpm/exe.darwin-arm64": version}
 	case "@pnpm/exe.darwin-arm64":
 		metadata["os"] = []string{"darwin"}
@@ -94,6 +97,12 @@ func TestToolCatalogDrift(t *testing.T) {
 		t.Fatal("native metadata drift ignored")
 	}
 	for name, mutate := range map[string]func(*versiondata.ToolSnapshot){
+		"incompatible engine": func(s *versiondata.ToolSnapshot) {
+			s.Corepack.Body = []byte(strings.Replace(string(s.Corepack.Body), "26.0.0", "27.0.0", 1))
+		},
+		"missing engine": func(s *versiondata.ToolSnapshot) {
+			s.PNPM.Body = []byte(strings.Replace(string(s.PNPM.Body), "engines", "other", 1))
+		},
 		"wrong package": func(s *versiondata.ToolSnapshot) { s.PNPM = s.Corepack },
 		"wrong version": func(s *versiondata.ToolSnapshot) {
 			s.Native = registryFixture("@pnpm/exe.darwin-arm64", "12.31.1", i.ObservedAt)

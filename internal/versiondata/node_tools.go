@@ -22,6 +22,7 @@ type ToolSnapshot struct{ Corepack, PNPM, Native CacheEntry }
 // ToolRelease contains integrity metadata only. It does not attest to a
 // downloaded archive, installed binary, or successful lifecycle script.
 type ToolRelease struct {
+	NodeEngine  string    `json:"node_engine,omitempty"`
 	Name        string    `json:"name"`
 	Version     string    `json:"version"`
 	MetadataURL string    `json:"metadata_url"`
@@ -31,6 +32,9 @@ type ToolRelease struct {
 }
 
 type registryPackage struct {
+	Engines struct {
+		Node string `json:"node"`
+	} `json:"engines"`
 	Name     string            `json:"name"`
 	Version  string            `json:"version"`
 	OS       []string          `json:"os"`
@@ -107,7 +111,7 @@ func (s *ToolSnapshot) releases(choice ToolSelection, now func() time.Time, fetc
 		if pkg.name == nativePNPM && (data.Version != nativeVersion || !slices.Equal(data.OS, []string{"darwin"}) || !slices.Equal(data.CPU, []string{"arm64"})) {
 			return nil, errors.New("Node tools: native pnpm platform or version mismatch")
 		}
-		result = append(result, ToolRelease{Name: data.Name, Version: data.Version, MetadataURL: uri, Tarball: data.Dist.Tarball, Integrity: data.Dist.Integrity, FetchedAt: pkg.entry.FetchedAt.UTC()})
+		result = append(result, ToolRelease{NodeEngine: data.Engines.Node, Name: data.Name, Version: data.Version, MetadataURL: uri, Tarball: data.Dist.Tarball, Integrity: data.Dist.Integrity, FetchedAt: pkg.entry.FetchedAt.UTC()})
 	}
 	return result, nil
 }

@@ -27,7 +27,7 @@ func toolFixture(t *testing.T) (RuntimeInput, versiondata.ToolSnapshot, [][]byte
 	binary.LittleEndian.PutUint32(header[12:], uint32(macho.TypeExec))
 	data := [][]byte{
 		fixtureArchive(t, coreManifest, coreEntry),
-		fixtureArchive(t, testMember{"package/package.json", `{"name":"pnpm","version":"12.31.0","bin":{"pnpm":"pnpm"},"optionalDependencies":{"@pnpm/exe.darwin-arm64":"12.31.0"}}`, 0}, testMember{"package/pnpm", "placeholder", 0}),
+		fixtureArchive(t, testMember{"package/package.json", `{"name":"pnpm","engines":{"node":">=18"},"version":"12.31.0","bin":{"pnpm":"pnpm"},"optionalDependencies":{"@pnpm/exe.darwin-arm64":"12.31.0"}}`, 0}, testMember{"package/pnpm", "placeholder", 0}),
 		fixtureArchive(t, testMember{"package/package.json", `{"name":"@pnpm/exe.darwin-arm64","version":"12.31.0","os":["darwin"],"cpu":["arm64"]}`, 0}, testMember{"package/pnpm", string(header), 0}),
 	}
 	for i, s := range []*versiondata.CacheEntry{&tools.Corepack, &tools.PNPM, &tools.Native} {

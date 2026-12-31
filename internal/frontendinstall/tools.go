@@ -62,6 +62,9 @@ func ReviewTools(input RuntimeInput, review RuntimeReview, tools versiondata.Too
 		return ToolReview{}, err
 	}
 	for _, release := range releases {
+		if !release.SupportsNode(current.Bootstrap.Review.NodeVersion) {
+			return ToolReview{}, errors.New("Node tools: unsupported or incompatible Node engine for " + release.Name)
+		}
 		id, body := "pnpm-darwin-arm64", tools.Native.Body
 		var capability, toolID string
 		switch release.Name {
