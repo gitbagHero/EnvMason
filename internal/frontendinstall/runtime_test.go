@@ -30,7 +30,7 @@ func runtimeInput(versions ...string) RuntimeInput {
 			r.CurrentNodeID = id
 		}
 		r.Nodes = append(r.Nodes, nodejs.NodeInstallation{ID: id, Version: "v" + v, NormalizedVersion: v, Manager: nodejs.ManagerNVM,
-			Architecture: inventory.ArchitectureARM64, Path: bin, ResolvedPath: bin, Effective: i == 0, Default: i == 0})
+			Architecture: inventory.ArchitectureARM64, Path: bin, ResolvedPath: bin, Effective: i == 0, InPATH: i == 0, Default: i == 0})
 		r.PackageManagers = append(r.PackageManagers, nodejs.PackageManager{Name: "npm", Version: "11.21.3", Manager: nodejs.ManagerNVM,
 			NodeInstallationID: id, Path: root + "/bin/npm", ResolvedPath: root + "/lib/node_modules/npm/bin/npm-cli.js"})
 	}

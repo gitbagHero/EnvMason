@@ -155,6 +155,9 @@ func scopeNode(input RuntimeInput, target string) (nodejs.Result, []RetainedNode
 		}
 		seen[tool.Path] = true
 		if len(scoped.Nodes) == 1 && tool.NodeInstallationID == scoped.Nodes[0].ID {
+			if tool.CorepackProxy && (tool.Name != "pnpm" || tool.Version != "unknown") || !tool.CorepackProxy && tool.ProviderVersion != "" {
+				return scoped, nil, errors.New("review Node: inconsistent package proxy evidence")
+			}
 			if !(tool.Name == "pnpm" && tool.CorepackProxy && tool.Version == "unknown") && (!versioncore.ParseSemVer(tool.Version).Comparable || strings.ContainsAny(tool.Version, "-+")) {
 				return scoped, nil, errors.New("review Node: unknown target package version")
 			}

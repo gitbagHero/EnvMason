@@ -231,14 +231,23 @@ func discoverPackageManagers(ctx context.Context, request Request, deps dependen
 		version := unknown
 		providerVersion := ""
 		corepackProxy := (name == "pnpm" || name == "yarn") && isCorepackExecutable(candidate.AccessPath())
-		if metadata, ok := metadataForExecutable(candidate.AccessPath()); ok && metadataMatchesCommand(name, metadata) && validVersionOutput(metadata.Version) {
+		// The pnpm 12 native target is a separate package. Never execute
+		// it or borrow an ancestor's version when its own manifest is missing.
+		native := name == "pnpm" && strings.HasSuffix(filepath.ToSlash(candidate.AccessPath()), "/node_modules/@pnpm/exe.darwin-arm64/pnpm")
+		if native && !corepackProxy {
+			if metadata, err := readPackageMetadata(filepath.Join(filepath.Dir(candidate.AccessPath()), "package.json")); err == nil && metadata.Name == "@pnpm/exe.darwin-arm64" && validVersionOutput(metadata.Version) {
+				version = metadata.Version
+			} else {
+				findings.add("PACKAGE_MANAGER_VERSION_OUTPUT_INVALID", "Native pnpm metadata could not be verified.", []string{candidate.Path})
+			}
+		} else if metadata, ok := metadataForExecutable(candidate.AccessPath()); ok && metadataMatchesCommand(name, metadata) && validVersionOutput(metadata.Version) {
 			if corepackProxy {
 				providerVersion = metadata.Version
 			} else {
 				version = metadata.Version
 			}
 		}
-		if version == unknown && !corepackProxy {
+		if version == unknown && !corepackProxy && !native {
 			output, err := deps.runner.Run(ctx, candidate.InvocationPath(), []string{"--version"}, request.WorkingDirectory, safeVersionEnvironment(request))
 			if err != nil {
 				findings.add("PACKAGE_MANAGER_VERSION_QUERY_FAILED", "A package-manager version query failed.", []string{candidate.Path})

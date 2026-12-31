@@ -28,7 +28,7 @@ func firstInstallFacts(i RuntimeInput) PostFacts {
 	after.CurrentNodeID = ""
 	for idx := range after.Nodes {
 		n := &after.Nodes[idx]
-		n.Effective = false
+		n.Effective, n.InPATH = false, false
 		n.Path = strings.ReplaceAll(n.Path, "/Users/private", "$HOME")
 		n.ResolvedPath = n.Path
 	}
@@ -38,7 +38,7 @@ func firstInstallFacts(i RuntimeInput) PostFacts {
 		tool.ResolvedPath = strings.ReplaceAll(tool.ResolvedPath, "/Users/private", "$HOME")
 	}
 	shell := after.Nodes[0]
-	shell.Effective = true
+	shell.Effective, shell.InPATH = true, true
 	return PostFacts{ObservedAt: i.ObservedAt.Add(time.Minute), Discovery: after, NewShellNode: shell}
 }
 
@@ -107,12 +107,16 @@ func TestReconcileRetainsOldDefault(t *testing.T) {
 func TestReconcileRejectsFalseSuccess(t *testing.T) {
 	input, tools := selectedTools(true, true)
 	for name, mutate := range map[string]func(*ToolReview, *PostFacts){
-		"tampered":           func(r *ToolReview, p *PostFacts) { r.Lock.ID = "private" },
-		"before":             func(r *ToolReview, p *PostFacts) { p.ObservedAt = input.ObservedAt },
-		"expired catalog":    func(r *ToolReview, p *PostFacts) { p.ObservedAt = p.ObservedAt.Add(7 * time.Hour) },
-		"wrong root":         func(r *ToolReview, p *PostFacts) { p.Discovery.NVM.Directory = "/private" },
-		"wrong alias":        func(r *ToolReview, p *PostFacts) { p.Discovery.NVM.DefaultAlias = "node" },
-		"wrong shell binary": func(r *ToolReview, p *PostFacts) { p.NewShellNode.ResolvedPath = "/private" },
+		"tampered":                 func(r *ToolReview, p *PostFacts) { r.Lock.ID = "private" },
+		"before":                   func(r *ToolReview, p *PostFacts) { p.ObservedAt = input.ObservedAt },
+		"expired catalog":          func(r *ToolReview, p *PostFacts) { p.ObservedAt = p.ObservedAt.Add(7 * time.Hour) },
+		"wrong root":               func(r *ToolReview, p *PostFacts) { p.Discovery.NVM.Directory = "/private" },
+		"wrong alias":              func(r *ToolReview, p *PostFacts) { p.Discovery.NVM.DefaultAlias = "node" },
+		"wrong shell path":         func(r *ToolReview, p *PostFacts) { p.NewShellNode.Path = "/private" },
+		"wrong shell architecture": func(r *ToolReview, p *PostFacts) { p.NewShellNode.Architecture = "amd64" },
+		"not default":              func(r *ToolReview, p *PostFacts) { p.NewShellNode.Default = false },
+		"not in PATH":              func(r *ToolReview, p *PostFacts) { p.NewShellNode.InPATH = false },
+		"wrong shell binary":       func(r *ToolReview, p *PostFacts) { p.NewShellNode.ResolvedPath = "/private" },
 		"active changed": func(r *ToolReview, p *PostFacts) {
 			p.Discovery.Nodes[0].Effective = true
 			p.Discovery.CurrentNodeID = p.Discovery.Nodes[0].ID
@@ -133,5 +137,28 @@ func TestReconcileRejectsFalseSuccess(t *testing.T) {
 				t.Fatalf("unsafe success: %v", err)
 			}
 		})
+	}
+}
+
+func TestReconcileRejectsExistingProxyAsNativeTool(t *testing.T) {
+	input, tools := selectedTools(true, true)
+	input = withTargetTools(input)
+	for i, tool := range input.Discovery.PackageManagers {
+		if tool.Name == "pnpm" {
+			input.Discovery.PackageManagers[i].CorepackProxy = true
+			input.Discovery.PackageManagers[i].ProviderVersion = "0.37.0"
+		}
+	}
+	if _, err := PrepareRuntime(input, input.ObservedAt); err == nil {
+		t.Fatal("proxy reported as a verified pnpm installation")
+	}
+	for i, tool := range input.Discovery.PackageManagers {
+		if tool.Name == "pnpm" {
+			input.Discovery.PackageManagers[i].Version = "unknown"
+		}
+	}
+	review := mustTools(t, input, tools)
+	if _, err := missingTools(review.Lock); err == nil {
+		t.Fatal("would replace or accept a Corepack proxy")
 	}
 }

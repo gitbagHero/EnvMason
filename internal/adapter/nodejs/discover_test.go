@@ -474,3 +474,46 @@ func nvmSnapshot(t *testing.T, directory string) []string {
 	slices.Sort(result)
 	return result
 }
+
+func TestDiscoverNativePNPMUsesOnlySiblingMetadata(t *testing.T) {
+	requirePOSIXFixture(t)
+	for _, mode := range []string{"ok", "wrong", "absent"} {
+		t.Run(mode, func(t *testing.T) {
+			root := t.TempDir()
+			nvm := filepath.Join(root, ".nvm")
+			bin := createNVMVersion(t, nvm, "v26.15.1")
+			dir := filepath.Join(filepath.Dir(bin), "lib", "node_modules", "@pnpm", "exe.darwin-arm64")
+			target := writeExecutable(t, dir, "pnpm")
+			if err := os.Symlink(target, filepath.Join(bin, "pnpm")); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(filepath.Dir(dir), "package.json"), []byte(`{"name":"pnpm","version":"99.0.0"}`), 0600); err != nil {
+				t.Fatal(err)
+			}
+			name := "@pnpm/exe.darwin-arm64"
+			if mode == "wrong" {
+				name = "@pnpm/exe.linux-arm64"
+			}
+			if mode != "absent" {
+				if err := os.WriteFile(filepath.Join(dir, "package.json"), []byte(`{"name":"`+name+`","version":"12.31.0"}`), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			runner := newFakeRunner()
+			req := fixtureRequest(root, []string{bin})
+			req.NVMDirectory = nvm
+			result, err := discover(context.Background(), req, dependencies{runner: runner})
+			if err != nil || len(runner.calls) != 0 {
+				t.Fatalf("unexpected execution or error: %v", err)
+			}
+			pnpm := findPackageByName(t, result.PackageManagers, "pnpm")
+			want := unknown
+			if mode == "ok" {
+				want = "12.31.0"
+			}
+			if pnpm.Version != want || pnpm.CorepackProxy {
+				t.Fatal("wrong native pnpm evidence")
+			}
+		})
+	}
+}

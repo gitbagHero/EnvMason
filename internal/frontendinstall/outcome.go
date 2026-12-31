@@ -118,9 +118,9 @@ func retainedState(before nodejs.Result, post PostFacts, first RuntimePlan, targ
 	}
 	matched := false
 	for _, node := range after.Nodes {
-		if node.Default && post.NewShellNode.Effective && post.NewShellNode.Manager == nodejs.ManagerNVM &&
-			post.NewShellNode.ID == node.ID && post.NewShellNode.ResolvedPath == node.ResolvedPath &&
-			post.NewShellNode.Version == node.Version && node.Version == after.NVM.DefaultVersion {
+		expected := node
+		expected.Effective, expected.InPATH = true, true
+		if node.Default && node.Version == after.NVM.DefaultVersion && post.NewShellNode == expected {
 			matched = true
 		}
 	}
