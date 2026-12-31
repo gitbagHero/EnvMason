@@ -123,7 +123,7 @@ func scanWithContext(ctx context.Context, deps scanDependencies) (discoverySnaps
 	if nodeErr != nil {
 		addSectionFailure(&value, "nodejs", collectedAt)
 	} else {
-		value.Tools = append(value.Tools, mapNode(nodeResult, collectedAt)...)
+		value.Tools = append(value.Tools, NodeTools(nodeResult, collectedAt)...)
 		value.Findings = append(value.Findings, nodeResult.Findings...)
 		appendNodeFacts(&value, nodeResult, collectedAt)
 	}

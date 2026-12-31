@@ -29,7 +29,8 @@ func mapHomebrew(result homebrew.Result, collectedAt time.Time) []inventory.Tool
 	return tools
 }
 
-func mapNode(result nodejs.Result, collectedAt time.Time) []inventory.Tool {
+// NodeTools maps a Node discovery snapshot into the shared inventory format.
+func NodeTools(result nodejs.Result, collectedAt time.Time) []inventory.Tool {
 	tools := []inventory.Tool{}
 	if len(result.Nodes) > 0 {
 		installations := make([]inventory.Installation, 0, len(result.Nodes))
