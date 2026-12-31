@@ -660,6 +660,7 @@
 |---|---|
 | I18 可执行继续 Plan 与 Operation Record Schema | I18-I |
 | I18 恢复对象与混合 R2/R3 工作流 | I18-Q 前（D-047） |
+| NVM 初始化的固定文件清单和来源策略（见 I22-A 验收记录） | I22 开放写入前 |
 | Windows 提权与 WinGet Configuration 边界 | I28 前 |
 | Ubuntu LTS 具体版本范围 | I31 前 |
 | 第三方适配器动态加载与隔离方案 | I51 |
@@ -1479,3 +1480,22 @@
 - 远程检查：[分支 CI #32238004840](https://github.com/gitbagHero/EnvMason/actions/runs/32238004840) 已通过；运行精确绑定提交 `5dd8b3bb7bb2d0106ea68fba9cc4eb29457bc5df`，Ubuntu、macOS、Windows × Go 1.25/1.26 六项全部完成格式、全量测试、vet 和 CLI 构建。
 - N/A：F1 不创建、启动、恢复或销毁 VM，不执行真实 `brew install`，不 bootstrap/update/cleanup/uninstall/换源 Homebrew，不新增公开 CLI/Schema/Skill/MCP，不把环境变量本身视为用户授权，也不完成 I21 或进入 I22。
 - 结论：I21-F1 的默认禁用入口、模拟、运行手册、当前机零写拒绝及远端六矩阵验收均已完成。分支已推送，下一 Git 门禁是提交本收口记录并由维护者另行授权 PR/合并。之后的最小增量是 I21-F2：只能在 Git/CMake 均缺失的可恢复 VM 快照中先运行 prepare，维护者再对输出的精确 Plan/Review 给出新的 R2 明确确认后运行 apply，并以最终 Lock、二次零动作和 VM 恢复/销毁完成 I21。
+
+## I21-F2 验收记录
+
+- 2026-12-31 客观检查通过，维护者已确认 I21 验收通过。测试对象为提交 `5b71a979a5207e188630b9a20be204d36d3d8270` 的独立干净工作树，不含开发机未提交的改动。
+- 环境为 macOS 15.6.1 arm64、Homebrew 7.0.22、Go 1.26.12。初始 Homebrew formula 清单为空。按授权临时转发官方目录、GHCR 和 GitHub 安装包请求，保留端到端 TLS、HTTP 30 秒限制及所有证据复核。
+- 此前一次目录漂移在写入前被拒绝。另一次安装因 Go 测试默认 10 分钟超时而中断，Operation 留在 `running`。保留失败现场并恢复快照后，按[验收手册](./I21_LIVE_ACCEPTANCE.md)将外层测试超时设为 30 分钟。过期计划未重用。
+- 第五轮 `prepare` 用时 14.77 秒。维护者确认这轮的精确 Plan 和 Review 后，在有效期内执行一次 `apply`，测试用时 31.41 秒。唯一 Operation 为 `completed`。CMake 4.5.2 和 Git 2.98.0 均以退出码 0 完成，前置和后验检查全部通过。实际运行两个 Homebrew 可执行文件，版本与计划一致。另有 gettext、json-c、libunistring、pcre2 四项依赖。
+- 两个目标在 Outcome 中均由 `install_required` 变为 `satisfied`。最终 Lock 与 Outcome 中的 Lock 一致。使用执行后 Inventory 和相同目录重新解析得到相同 Lock，第二次计划为 `zero_actions`，未重复安装。
+- 每阶段结束后均将来宾 hosts 与备份逐字节比对，临时转发已关闭。成功现场及私有证据已在仓库外归档。正常关机后，工作机恢复为安装前快照的 APFS 克隆，含 64 GiB 磁盘在内的所有文件均已逐字节核对。
+- 离线回归通过，覆盖 `baseapply`、`adapter/homebrewinstall`、`execution`、`baseinstall`、`plan`、`lockfile` 及带 `envmason_live_i21` 标签的 `^TestLive` 测试。没有新增公开入口或开始 I22。
+
+## I22-A 验收记录
+
+- 2026-12-31，维护者已确认内部只读预检验收通过。现有 Plan 要求有活动安装实例，干净设备无法满足。此处保留既有 Plan 校验，单独生成不可执行、不可确认的 BootstrapReview。
+- `PrepareBootstrapReview` 复用 I19/I20 规范化与解析，对 macOS arm64 的 Frontend Node LTS 核对 NVM runtime 身份、正式版本和 Node.js 官方目录 URI。审查 ID 绑定完整 Lock ID、Node 版本及状态、保留决定和拟新增文件。目录快照由调用方提供，此步骤不证明目录新鲜度或该版本确为当前最新 LTS。
+- 候选清单沿用 D-025 引用的 NVM v0.40.4。通过 [GitHub 标签对象](https://api.github.com/repos/nvm-sh/nvm/git/tags/4cc3569f5ef78438793218aecc787855d2db6c59) 核对提交 [62387b8](https://github.com/nvm-sh/nvm/tree/62387b8f92aa012d48202747fd75c40850e5e261)，分别从 Git 对象和该提交的原始文件计算 SHA-256。三个文件的字节数与摘要一致。摘要由本项目计算，供维护者审查。
+- NVM 缺失时仅列出 `LICENSE.md`、`nvm-exec`、`nvm.sh`。已有目录时不新增文件，也不推断现有脚本可信或 Node 冲突已解决。未知状态、缺失声明与已发现安装或别名矛盾时拒绝。结果不包含本地路径、别名内容、脚本或凭据。
+- `VerifyBootstrapFiles` 从输入重新生成审查结果再核对精确 URI 集合、字节数及 SHA-256。核对原始文件成功，单字节改动被拒绝。没有执行上游脚本或改动 NVM、Shell、默认版本、操作历史。恢复与公开接口变更均为 N/A。
+- 本机 macOS arm64 离线全量测试与竞态检测各通过 36 个测试包。新增包语句覆盖率 98.4%。格式、vet、模块校验、CLI 构建及差异检查通过。在仅含提交 `5b71a97` 与新增包的独立副本中，新增包测试和 Linux、Windows amd64 交叉编译通过。I22-A 客观检查及维护者验收通过。

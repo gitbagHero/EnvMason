@@ -26,7 +26,7 @@ EnvMason 不接受任意 Shell、PowerShell、提权命令或由 AI 直接生成
 | NVM Node 精确版本安装 | 可用 CLI | NVM 已存在时，可审查并确认安装单个版本；不会自动切换默认版本 |
 | NVM 默认版本切换与恢复 | 可用 CLI | 独立 R3 Plan、独立确认，并拒绝覆盖已经漂移的 alias |
 | npm、Corepack、pnpm 更新 | 可用 CLI | 更新被绑定到指定的既有 NVM Node，且按工具分别验证 |
-| Profile、Lock 与 macOS Base 配装 | 内部能力 | Profile/Lock 契约和 Base 配装核心已实现；真实可恢复 VM 写入验收尚未完成，不提供公开 CLI |
+| Profile、Lock 与 macOS Base 配装 | 内部能力 | Profile/Lock 契约和 Base 配装核心已实现，Base 已通过可恢复 macOS 虚拟机的真实安装验收，暂未提供公开 CLI |
 | Windows 11、Ubuntu LTS | 尚未支持 | 仍属于后续增量，不应视为当前产品能力 |
 
 当前不提供 NVM 自动安装、任意全局包迁移、旧版本卸载、自动清理、软件源切换、任意 formula 安装或通用命令执行。

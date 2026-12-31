@@ -54,8 +54,10 @@ env -i HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" SHELL="${SHELL:-/bin/z
   ENVMASON_I21_BUNDLE="$HOME/envmason-i21-evidence/bundle.json" \
   ENVMASON_I21_CONFIRM='<EXACT_TOKEN_FROM_PREPARE>' \
   go test -tags envmason_live_i21 ./internal/baseapply \
-  -run '^TestI21LiveHarness$' -count=1 -v
+  -run '^TestI21LiveHarness$' -count=1 -timeout 30m -v
 ```
+
+保留 `-timeout 30m`。Go 测试默认在 10 分钟后强制退出，可能早于单次安装的 15 分钟上限和验收入口的 25 分钟上限。外层预留 5 分钟供进程退出和记录结果，入口的 HTTP 请求上限仍为 30 秒。
 
 apply 会在 Operation 或写进程前重新读取并验证私有 bundle，重新 GET 官方 catalog、重新取得 bottle HEAD 元数据，并重新采集 Inventory、brew 可执行文件和固定配置。Plan/Review 过期，或 Homebrew、配置、catalog、bottle、formula 状态任一漂移时都会停止。
 
@@ -65,5 +67,6 @@ apply 会在 Operation 或写进程前重新读取并验证私有 bundle，重�
 
 - 保存需要审查的脱敏输出；bundle 和 Operation 目录仍含私有主机证据，不应提交到仓库或公开分享。
 - 无论成功或失败，都记录 VM 快照标识和测试输出。
+- 如果测试异常退出且已创建 Operation，先检查残留的安装和下载进程、实际安装清单及 Operation 状态。`running` 记录不能证明进程仍在执行。保留现场，恢复快照后重新 `prepare` 并取得新确认，禁止重放原 `apply`。
 - 验收完成后恢复或销毁 VM。任何卸载/清理都属于新的 R3 操作，不能用本入口执行。
 - 未完成真实 apply、最终 Lock、二次零动作和 VM 恢复前，不得把 I21 标记为完成或进入 I22。
