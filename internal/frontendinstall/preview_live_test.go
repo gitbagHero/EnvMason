@@ -38,9 +38,10 @@ func TestI22OnlinePreview(t *testing.T) {
 		t.Fatal(err)
 	}
 	at := time.Now().UTC()
-	discovery, err := nodejs.Discover(ctx, nodejs.Request{
+	request := nodejs.Request{
 		Home: home, WorkingDirectory: home, PathDirectories: []string{home}, CollectedAt: at, ProcessArchitecture: inventory.ArchitectureARM64,
-	})
+	}
+	discovery, err := nodejs.Discover(ctx, request)
 	if err != nil {
 		t.Fatal("isolated Node discovery failed")
 	}
@@ -54,6 +55,16 @@ func TestI22OnlinePreview(t *testing.T) {
 		preview.Confirmable || preview.Executable || preview.BootstrapCheck.VerifiedFiles != 3 ||
 		preview.Tools.Lock.Summary.InstallRequired != 4 {
 		t.Fatal("unexpected online preview")
+	}
+	request.CollectedAt = time.Now().UTC()
+	input.ObservedAt = request.CollectedAt
+	input.Discovery, err = nodejs.Discover(ctx, request)
+	if err != nil {
+		t.Fatal("isolated rediscovery failed")
+	}
+	stage, err := ReviewNextStage(ctx, input, tools, BootstrapLocation{Home: home}, preview, preview.ID)
+	if err != nil || stage.Stage != StageBootstrap || len(stage.Actions) != 1 || stage.Executable || stage.Confirmable {
+		t.Fatalf("unexpected first stage: %v", err)
 	}
 	if entries, err := os.ReadDir(home); err != nil || len(entries) != 0 {
 		t.Fatal("unexpected fixture change")

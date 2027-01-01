@@ -16,17 +16,22 @@ import (
 // Preview is an audit view, never a combined authorization. In particular,
 // confirming an NVM bootstrap must not also authorize the initial default.
 type Preview struct {
-	ID               string             `json:"id"`
-	Executable       bool               `json:"executable"`
-	Confirmable      bool               `json:"confirmable"`
-	Runtime          RuntimeReview      `json:"runtime"`
-	BootstrapCheck   BootstrapPreflight `json:"bootstrap_check"`
-	Node             RuntimePlan        `json:"node_plan"`
-	Tools            ToolReview         `json:"tools"`
-	Packages         ToolPlan           `json:"tool_plan"`
-	ActionCount      int                `json:"action_count"`
-	KnownBytes       int64              `json:"known_bytes"`
-	UnknownDownloads int                `json:"unknown_downloads"`
+	// Only preparePreview sets this marker. Serialized audit output cannot
+	// be used as the source of actions, even with a recomputed digest.
+	issuedID          string
+	issuedAt          time.Time
+	DestinationDigest string             `json:"destination_digest"`
+	ID                string             `json:"id"`
+	Executable        bool               `json:"executable"`
+	Confirmable       bool               `json:"confirmable"`
+	Runtime           RuntimeReview      `json:"runtime"`
+	BootstrapCheck    BootstrapPreflight `json:"bootstrap_check"`
+	Node              RuntimePlan        `json:"node_plan"`
+	Tools             ToolReview         `json:"tools"`
+	Packages          ToolPlan           `json:"tool_plan"`
+	ActionCount       int                `json:"action_count"`
+	KnownBytes        int64              `json:"known_bytes"`
+	UnknownDownloads  int                `json:"unknown_downloads"`
 }
 
 // PreparePreview takes a discovery snapshot collected after fetching the
@@ -159,7 +164,20 @@ func preparePreview(ctx context.Context, input RuntimeInput, tools versiondata.T
 	for _, entry := range packages.Evidence.Archives {
 		value.KnownBytes += int64(entry.Bytes)
 	}
-	return sealPreview(value)
+	value.DestinationDigest, err = destinationDigest(home, existing, node.Merge)
+	if err != nil {
+		return Preview{}, err
+	}
+	result, err := sealPreview(value)
+	if err != nil {
+		return Preview{}, err
+	}
+	result.issuedAt = now().UTC()
+	if result.issuedAt.Before(result.Node.CreatedAt) || !result.issuedAt.Before(result.Node.ExpiresAt) {
+		return Preview{}, errStage
+	}
+	result.issuedID = result.ID
+	return result, nil
 }
 
 func sealPreview(value Preview) (Preview, error) {
@@ -170,4 +188,38 @@ func sealPreview(value Preview) (Preview, error) {
 	}
 	value.ID = digest(data)
 	return value, nil
+}
+
+// Bind the actual destination without exposing paths or file identities.
+// An unrelated change to the home directory's contents is immaterial.
+func destinationDigest(home os.FileInfo, initial *initialState, merge *MergeEvidence) (string, error) {
+	if merge != nil {
+		return merge.StateDigest, nil
+	}
+	if initial != nil {
+		home = initial.entries[0]
+	}
+	if home == nil {
+		return "", errInitialization
+	}
+	stamp, ok := mergeStamp(home)
+	if !ok {
+		return "", errInitialization
+	}
+	stamp.Size, stamp.Modified = 0, 0
+	stamps := []fileStamp{stamp}
+	if initial != nil {
+		for _, entry := range initial.entries[1:] {
+			item, ok := mergeStamp(entry)
+			if !ok {
+				return "", errInitialization
+			}
+			stamps = append(stamps, item)
+		}
+	}
+	data, err := json.Marshal(stamps)
+	if err != nil {
+		return "", errInitialization
+	}
+	return digest(data), nil
 }

@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -220,33 +219,8 @@ func RecheckMerge(ctx context.Context, fresh RuntimeInput, tools versiondata.Too
 }
 
 func recheckMerge(ctx context.Context, fresh RuntimeInput, tools versiondata.ToolSnapshot, location BootstrapLocation, reviewed Preview, reviewedID string, now func() time.Time) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	at := now()
-	if reviewed.Node.Merge == nil || reviewed.ID != reviewedID || reviewed.Executable || reviewed.Confirmable ||
-		!fresh.ObservedAt.After(reviewed.Node.CreatedAt) || fresh.ObservedAt.After(at) || !at.Before(reviewed.Node.ExpiresAt) {
+	if reviewed.Node.Merge == nil {
 		return errMergeDrift
 	}
-	sealed, err := sealPreview(reviewed)
-	if err != nil || sealed.ID != reviewedID {
-		return errMergeDrift
-	}
-	fresh.ObservedAt = reviewed.Node.CreatedAt
-	runtime, err := PrepareRuntime(fresh, at)
-	if err != nil || !reflect.DeepEqual(runtime, reviewed.Runtime) {
-		return errMergeDrift
-	}
-	selected, err := ReviewTools(fresh, runtime, tools, at)
-	if err != nil || !reflect.DeepEqual(selected, reviewed.Tools) {
-		return errMergeDrift
-	}
-	current, err := inspectMerge(ctx, location, fresh.Discovery, runtime, selected)
-	if err != nil {
-		return err
-	}
-	if current != *reviewed.Node.Merge || !now().Before(runtime.Bootstrap.ExpiresAt) {
-		return errMergeDrift
-	}
-	return ctx.Err()
+	return recheckPreview(ctx, fresh, tools, location, reviewed, reviewedID, now, bootstrapFiles())
 }

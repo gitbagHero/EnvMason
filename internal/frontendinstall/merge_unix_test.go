@@ -48,6 +48,11 @@ func discoverMerge(t *testing.T, input RuntimeInput, loc BootstrapLocation, acti
 
 func previewMergeFixture(t *testing.T, i RuntimeInput, loc BootstrapLocation, tools versiondata.ToolSnapshot, files [][]byte, first func()) (Preview, int, error) {
 	t.Helper()
+	return previewFixture(t, i, loc, tools, files, first, bootstrapFiles(), func(context.Context, BootstrapFile) error { t.Fatal("unexpected NVM request"); return nil })
+}
+
+func previewFixture(t *testing.T, i RuntimeInput, loc BootstrapLocation, tools versiondata.ToolSnapshot, files [][]byte, first func(), pins []BootstrapFile, check func(context.Context, BootstrapFile) error) (Preview, int, error) {
+	t.Helper()
 	requests, archives := 0, 0
 	client := &http.Client{Transport: bootstrapTransport(func(req *http.Request) (*http.Response, error) {
 		requests++
@@ -64,7 +69,7 @@ func previewMergeFixture(t *testing.T, i RuntimeInput, loc BootstrapLocation, to
 		archives++
 		return &http.Response{StatusCode: 200, ContentLength: int64(len(data)), Body: io.NopCloser(bytes.NewReader(data))}, nil
 	})}
-	value, err := preparePreview(context.Background(), i, tools, loc, client, func() time.Time { return i.ObservedAt }, bootstrapFiles(), func(context.Context, BootstrapFile) error { t.Fatal("unexpected NVM request"); return nil })
+	value, err := preparePreview(context.Background(), i, tools, loc, client, func() time.Time { return i.ObservedAt }, pins, check)
 	return value, requests, err
 }
 
