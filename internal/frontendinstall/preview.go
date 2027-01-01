@@ -73,6 +73,17 @@ func preparePreview(ctx context.Context, input RuntimeInput, tools versiondata.T
 	if _, err = missingTools(selected.Lock); err != nil {
 		return Preview{}, err
 	}
+	if len(runtime.Retain) > 0 {
+		merge, err := inspectMerge(ctx, location, input.Discovery, runtime, selected)
+		if err != nil {
+			return Preview{}, err
+		}
+		node.Merge = &merge
+		node, err = sealRuntimePlan(node)
+		if err != nil {
+			return Preview{}, err
+		}
+	}
 	catalog, err := NodeCatalog(input.Snapshot, at)
 	if err != nil {
 		return Preview{}, err
@@ -104,6 +115,15 @@ func preparePreview(ctx context.Context, input RuntimeInput, tools versiondata.T
 	packages, err := buildToolPlan(node, runtime, selected, archives)
 	if err != nil {
 		return Preview{}, err
+	}
+	if node.Merge != nil {
+		after, err := inspectMerge(ctx, location, input.Discovery, runtime, selected)
+		if err != nil {
+			return Preview{}, err
+		}
+		if *node.Merge != after {
+			return Preview{}, errMergeDrift
+		}
 	}
 	if existing != nil {
 		after, err := inspectInitialization(location, pins)
@@ -139,6 +159,11 @@ func preparePreview(ctx context.Context, input RuntimeInput, tools versiondata.T
 	for _, entry := range packages.Evidence.Archives {
 		value.KnownBytes += int64(entry.Bytes)
 	}
+	return sealPreview(value)
+}
+
+func sealPreview(value Preview) (Preview, error) {
+	value.ID = ""
 	data, err := json.Marshal(value)
 	if err != nil {
 		return Preview{}, errors.New("frontend preview: unable to encode result")

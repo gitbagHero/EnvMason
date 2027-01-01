@@ -23,15 +23,16 @@ const (
 // RuntimePlan previews a separate Node stage. If bootstrap is needed it
 // must finish first and all facts must be rediscovered before installation.
 type RuntimePlan struct {
-	ID                string        `json:"id"`
-	CreatedAt         time.Time     `json:"created_at"`
-	ExpiresAt         time.Time     `json:"expires_at"`
-	Executable        bool          `json:"executable"`
-	Confirmable       bool          `json:"confirmable"`
-	ReviewID          string        `json:"review_id"`
-	BootstrapRequired bool          `json:"bootstrap_required"`
-	DefaultImpact     DefaultImpact `json:"default_impact"`
-	Actions           []plan.Action `json:"actions"`
+	Merge             *MergeEvidence `json:"existing_nvm,omitempty"`
+	ID                string         `json:"id"`
+	CreatedAt         time.Time      `json:"created_at"`
+	ExpiresAt         time.Time      `json:"expires_at"`
+	Executable        bool           `json:"executable"`
+	Confirmable       bool           `json:"confirmable"`
+	ReviewID          string         `json:"review_id"`
+	BootstrapRequired bool           `json:"bootstrap_required"`
+	DefaultImpact     DefaultImpact  `json:"default_impact"`
+	Actions           []plan.Action  `json:"actions"`
 }
 
 func BuildRuntimePlan(input RuntimeInput, review RuntimeReview, now time.Time) (RuntimePlan, error) {

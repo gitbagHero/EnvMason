@@ -78,23 +78,8 @@ func TestReconcileIndependentDiscoveries(t *testing.T) {
 	i.Discovery = discover(home, "")
 	before := mustTools(t, i, tools)
 	nvm := filepath.Join(home, ".nvm")
-	root := filepath.Join(nvm, "versions", "node", "v26.15.1")
-	bin := filepath.Join(root, "bin")
 	writeFixture(t, filepath.Join(nvm, "alias", "default"), "v26.15.1\n")
-	writeFixture(t, filepath.Join(bin, "node"), "fixture")
-	for _, pkg := range []struct{ command, name, version, entry string }{
-		{"npm", "npm", "11.21.3", "bin/npm-cli.js"},
-		{"corepack", "corepack", "0.37.0", "dist/corepack.js"},
-		{"pnpm", "@pnpm/exe.darwin-arm64", "12.31.0", "pnpm"},
-	} {
-		dir := filepath.Join(root, "lib", "node_modules", pkg.name)
-		writeFixture(t, filepath.Join(dir, "package.json"), `{"name":"`+pkg.name+`","version":"`+pkg.version+`"}`)
-		entry := filepath.Join(dir, pkg.entry)
-		writeFixture(t, entry, "fixture")
-		if err := os.Symlink(entry, filepath.Join(bin, pkg.command)); err != nil {
-			t.Fatal(err)
-		}
-	}
+	bin := writeNodeFixture(t, nvm, "v26.15.1", true)
 	at = at.Add(time.Minute)
 	original := discover(home, "")
 	fresh := discover(bin, bin)
@@ -106,4 +91,28 @@ func TestReconcileIndependentDiscoveries(t *testing.T) {
 	if err != nil || got.Lock.Summary.Satisfied != 4 || got.SecondPlan != "zero_actions" || len(got.Changes) != 4 {
 		t.Fatalf("incomplete discovery: %v", err)
 	}
+}
+
+func writeNodeFixture(t *testing.T, nvm, version string, tools bool) string {
+	t.Helper()
+	root := filepath.Join(nvm, "versions", "node", version)
+	bin := filepath.Join(root, "bin")
+	writeFixture(t, filepath.Join(bin, "node"), "fixture")
+	for _, pkg := range []struct{ command, name, version, entry string }{
+		{"npm", "npm", "11.21.3", "bin/npm-cli.js"},
+		{"corepack", "corepack", "0.37.0", "dist/corepack.js"},
+		{"pnpm", "@pnpm/exe.darwin-arm64", "12.31.0", "pnpm"},
+	} {
+		if pkg.command != "npm" && !tools {
+			continue
+		}
+		dir := filepath.Join(root, "lib", "node_modules", pkg.name)
+		writeFixture(t, filepath.Join(dir, "package.json"), `{"name":"`+pkg.name+`","version":"`+pkg.version+`"}`)
+		entry := filepath.Join(dir, pkg.entry)
+		writeFixture(t, entry, "fixture")
+		if err := os.Symlink(entry, filepath.Join(bin, pkg.command)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return bin
 }

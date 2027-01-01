@@ -25,11 +25,13 @@ func TestPreviewStages(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			switch mode {
-			case "existing", "conflict":
+			case "existing":
+				loc := BootstrapLocation{Home: home}
+				createMergeFixture(t, loc, true, true)
+				i.Discovery = discoverMerge(t, i, loc, "v20.19.0")
+			case "conflict":
 				i = withTargetTools(i)
-				if mode == "conflict" {
-					i.Discovery.PackageManagers[1].Version = "99.0.0"
-				}
+				i.Discovery.PackageManagers[1].Version = "99.0.0"
 			case "metadata changed":
 				tools.PNPM.Body = nil
 			case "cancelled":
